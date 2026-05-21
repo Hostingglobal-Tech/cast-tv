@@ -1,0 +1,22 @@
+[package]
+name = "cast-tv"
+version = "0.1.0"
+edition = "2021"
+description = "Chromecast / Google Cast sender for URLs, images, and videos"
+license = "MIT"
+
+[[bin]]
+name = "cast-tv"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+rust_cast = "0.20"
+mdns-sd = "0.13"
+anyhow = "1"
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

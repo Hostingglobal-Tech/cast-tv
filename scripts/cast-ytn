@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# cast-ytn - Cast a YouTube live channel or arbitrary YouTube URL to a Chromecast.
+#
+# Usage:
+#   cast-ytn <chromecast_ip> [channel|url]
+#
+# Channel aliases:
+#   ytn, ytnnews24        Korean YTN 24h news
+#   yonhap, yonhapnewstv  Korean Yonhap News TV
+#   sbs                   SBS News
+#   kbs                   KBS News
+#   mbc                   MBC News
+# Anything else is treated as a raw YouTube URL.
+#
+# Environment:
+#   CAST_VIA_SSH   Optional ssh host that has `catt` installed and LAN access
+#                  to the Cast device. Useful when running on a machine without
+#                  mDNS/LAN reach (e.g. WSL, remote shell). When unset the
+#                  script invokes `catt` locally.
+#
+# Requirements:
+#   - `catt` (pychromecast) installed on the executing machine, or on the
+#     CAST_VIA_SSH host.
+#   - Caller machine (or CAST_VIA_SSH host) must be on the same LAN as the
+#     Cast device — Chromecast control requires direct UDP/mDNS, Tailscale
+#     alone is not enough.
+
+set -euo pipefail
+
+HOST="${1:-}"
+CHANNEL="${2:-ytnnews24}"
+
+if [[ -z "$HOST" ]]; then
+  cat >&2 <<'USAGE'
+Usage: cast-ytn <chromecast_ip> [channel|url]
+
+Channels: ytn, yonhap, sbs, kbs, mbc, or any YouTube URL.
+
+Examples:
+  cast-ytn 192.0.2.10                      # YTN 24h
+  cast-ytn 192.0.2.10 yonhap               # Yonhap News TV
+  CAST_VIA_SSH=lan-host cast-ytn 192.0.2.10 sbs
+USAGE
+  exit 2
+fi
+
+case "$CHANNEL" in
+  ytn|ytnnews24)        URL="https://www.youtube.com/@ytnnews24/live" ;;
+  yonhap|yonhapnewstv)  URL="https://www.youtube.com/@yonhapnewstv/live" ;;
+  sbs)                  URL="https://www.youtube.com/@SBSNEWS/live" ;;
+  kbs)                  URL="https://www.youtube.com/@KBSNews/live" ;;
+  mbc)                  URL="https://www.youtube.com/@MBCNEWS11/live" ;;
+  *)                    URL="$CHANNEL" ;;
+esac
+
+if [[ -n "${CAST_VIA_SSH:-}" ]]; then
+  ssh "$CAST_VIA_SSH" "catt -d $HOST cast '$URL'"
+else
+  catt -d "$HOST" cast "$URL"
+fi
